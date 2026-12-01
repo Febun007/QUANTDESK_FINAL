@@ -359,17 +359,17 @@ def build_dataset(fn, close, augment=True):
     return np.array(X, dtype=np.float32), np.array(Y, dtype=np.float32)
 
 
-def train_one(ModelCls, Xt, yt, Xv, yv, epochs=20, lr=3e-4, **kw):
+def train_one(ModelCls, Xt, yt, Xv, yv, epochs=20, lr=3e-4, batch_size=32, **kw):
     m   = ModelCls(**kw).to(DEVICE)
     opt = torch.optim.AdamW(m.parameters(), lr=lr, weight_decay=1e-4)
-    n_steps = epochs * math.ceil(len(Xt) / 32)
+    n_steps = epochs * math.ceil(len(Xt) / batch_size)
     sched   = torch.optim.lr_scheduler.OneCycleLR(
                   opt, max_lr=lr*6, total_steps=n_steps,
                   pct_start=0.3, anneal_strategy='cos')
     lf  = DirectionalLoss(dw=2.0)
     sc  = torch.cuda.amp.GradScaler() if USE_AMP else None
     ds  = torch.utils.data.TensorDataset(torch.tensor(Xt), torch.tensor(yt))
-    ldr = torch.utils.data.DataLoader(ds, batch_size=32, shuffle=True)
+    ldr = torch.utils.data.DataLoader(ds, batch_size=batch_size, shuffle=True)
     Xvt = torch.tensor(Xv).to(DEVICE)
     yvt = torch.tensor(yv).to(DEVICE)
 
@@ -437,15 +437,17 @@ def train_ensemble(features, close, epochs=20):
 
     print(f"  [Train] {len(Xt)} train | {len(Xv)} early-stop | {len(Xc)} holdout | device={DEVICE}")
     if DEVICE.type == "cpu":
-        epochs = min(epochs, 8)
-        transformer_config = {"d": 64, "heads": 4, "layers": 2, "ff": 128}
-        tcn_config = {"ch": 64, "layers": 3}
-        gru_config = {"hidden": 64, "layers": 2}
+        epochs = min(epochs, 4)
+        batch_size = 8
+        transformer_config = {"d": 32, "heads": 2, "layers": 1, "ff": 64}
+        tcn_config = {"ch": 16, "layers": 2}
+        gru_config = {"hidden": 16, "layers": 1}
     else:
+        batch_size = 32
         transformer_config = {"d": 128, "heads": 8, "layers": 4, "ff": 512}
         tcn_config = {"ch": 128, "layers": 6}
         gru_config = {"hidden": 128, "layers": 3}
-    kw = dict(epochs=epochs, lr=3e-4)
+    kw = dict(epochs=epochs, lr=3e-4, batch_size=batch_size)
     models = {
         "transformer": train_one(TransformerModel, Xt, yt, Xv, yv,
                                   n_feat=N_FEAT, drop=0.15, **transformer_config, **kw),
