@@ -31,6 +31,7 @@ import os, threading, time, math, warnings
 warnings.filterwarnings("ignore")
 
 import numpy as np
+import pandas as pd
 
 load_dotenv(Path(__file__).parent.parent / ".env")
 
@@ -873,6 +874,50 @@ BACKTEST_TTL = 30 * 60  # 30 minutes
 MAX_CACHED_MODELS = 2
 
 
+def fetch_backtest_history(symbol):
+    from urllib.parse import quote
+
+    response = req.get(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(symbol, safe='')}",
+        params={"range": "3y", "interval": "1d"},
+        headers={"User-Agent": "Mozilla/5.0 QuantDesk/1.0"},
+        timeout=10,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    chart = payload.get("chart") if isinstance(payload, dict) else None
+    if not isinstance(chart, dict):
+        raise ValueError("Invalid historical data response")
+    if chart.get("error"):
+        raise ValueError("Historical data provider returned an error")
+
+    results = chart.get("result") or []
+    if not results or not isinstance(results[0], dict):
+        return pd.DataFrame()
+
+    result = results[0]
+    timestamps = result.get("timestamp") or []
+    indicators = result.get("indicators") or {}
+    quotes = indicators.get("quote") or []
+    if not timestamps or not quotes or not isinstance(quotes[0], dict):
+        return pd.DataFrame()
+
+    quote_data = quotes[0]
+    columns = {"open": "Open", "high": "High", "low": "Low", "close": "Close", "volume": "Volume"}
+    prices = {}
+    for source, destination in columns.items():
+        values = quote_data.get(source)
+        if values is None:
+            values = [None] * len(timestamps)
+        elif len(values) != len(timestamps):
+            raise ValueError("Historical data columns have inconsistent lengths")
+        prices[destination] = values
+
+    index = pd.to_datetime(timestamps, unit="s", utc=True, errors="coerce")
+    history = pd.DataFrame(prices, index=index)
+    return history.loc[history.index.notna()].dropna(subset=["Close"])
+
+
 def get_or_train(symbol, hist):
     with _lock:
         if symbol in _cache:
@@ -969,9 +1014,11 @@ def backtest():
                 return jsonify(sanitize_for_json(result))
 
     try:
-        import yfinance as yf
-        hist = yf.Ticker(symbol).history(period="3y")
-        hist = hist.dropna(subset=["Close"])
+        try:
+            hist = fetch_backtest_history(symbol)
+        except (req.RequestException, ValueError, TypeError, KeyError) as e:
+            print(f"[ML] Historical prices unavailable for {symbol}: {e}")
+            return jsonify({"error": f"Historical price data unavailable for {symbol}"}), 503
         if hist.empty or len(hist) < SEQ_LEN + HORIZON + n_test + 50:
             return jsonify({"error": f"Insufficient history for {symbol}"}), 404
 
