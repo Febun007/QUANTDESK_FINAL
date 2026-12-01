@@ -31,6 +31,26 @@ const styles = `
     background: #020d0c;
   }
 
+  .lg-back {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    z-index: 20;
+    border: 1px solid rgba(0,201,177,0.28);
+    border-radius: 6px;
+    padding: 9px 13px;
+    background: rgba(2,18,16,0.7);
+    color: rgba(232,245,244,0.82);
+    font: 500 12px 'Outfit', sans-serif;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  .lg-back:hover {
+    color: #7eeee4;
+    border-color: rgba(0,201,177,0.6);
+    background: rgba(2,18,16,0.9);
+  }
+
   @media (max-width: 768px) {
     .lg-root {
       padding:
@@ -40,6 +60,7 @@ const styles = `
         calc(12px + env(safe-area-inset-left, 0px));
       overflow-y: auto;
     }
+    .lg-back { top: 14px; left: 14px; }
     .lg-card { width: min(400px, 100%); }
     .lg-header { padding: 24px 20px 18px; }
     .lg-body { padding: 22px 20px; }
@@ -453,7 +474,7 @@ const TICKERS = [
   ["META", "▲ 3.21%", "up"], ["SPY", "▲ 0.77%", "up"], ["BTC", "▲ 5.43%", "up"], ["ETH", "▼ 2.18%", "dn"],
 ];
 
-export default function Login({ onLogin, dark, toggleTheme }) {
+export default function Login({ onLogin, onBackToLanding, dark, toggleTheme }) {
   const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -517,6 +538,9 @@ export default function Login({ onLogin, dark, toggleTheme }) {
     <>
       <style>{styles}</style>
       <div className={`lg-root ${dark ? "dark-theme" : "light-theme"}`}>
+        <button type="button" className="lg-back" onClick={onBackToLanding}>
+          Back to QuantDesk
+        </button>
 
         {/* VIDEO BACKDROP */}
         <div className="lg-video-bg">

@@ -1,5 +1,7 @@
 import Login from "./Login";
+import LandingPage from "./landing/App";
 import { apiFetch } from "./components/SharedComponents";
+import "./landing/generated.css";
 import ModelAccuracy from "./ModelAccuracy";
 import MarketOverview from "./pages/MarketOverview";
 import PortfolioTracker from "./pages/PortfolioTracker";
@@ -1562,6 +1564,7 @@ function App({ user, onLogout, dark, toggleTheme }) {
 export default function Root() {
   const [user, setUser] = useState(null);
   const [checked, setChecked] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
   const [dark, setDark] = useState(() => localStorage.getItem("qd_theme") !== "light");
 
   useEffect(() => {
@@ -1611,7 +1614,14 @@ export default function Root() {
 
       {user
         ? <App user={user} onLogout={handleLogout} dark={dark} toggleTheme={toggleTheme} />
-        : <Login onLogin={handleLogin} dark={dark} toggleTheme={toggleTheme} />
+        : showLogin
+          ? <Login
+              onLogin={handleLogin}
+              onBackToLanding={() => setShowLogin(false)}
+              dark={dark}
+              toggleTheme={toggleTheme}
+            />
+          : <LandingPage onOpenLogin={() => setShowLogin(true)} />
       }
     </>
   );

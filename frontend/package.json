@@ -4,24 +4,42 @@
   "private": true,
   "proxy": "http://localhost:5000",
   "dependencies": {
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-scripts": "5.0.1",
-    "recharts": "^2.10.0"
+    "recharts": "^2.10.0",
+    "three": "^0.187.0"
   },
   "scripts": {
-    "prestart": "node scripts/check-client-env.js",
+    "prestart": "node scripts/check-client-env.js && npm run build:landing:css",
     "start": "react-scripts start",
-    "prebuild": "node scripts/check-client-env.js",
+    "prebuild": "node scripts/check-client-env.js && npm run build:landing:css",
     "build": "react-scripts build",
+    "pretest": "npm run build:landing:css",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "build:landing:css": "tailwindcss -c tailwind.config.js -i ./src/landing/tailwind.css -o ./src/landing/generated.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
   },
   "eslintConfig": {
-    "extends": ["react-app"]
+    "extends": [
+      "react-app"
+    ]
   },
   "browserslist": {
-    "production": [">0.2%", "not dead", "not op_mini all"],
-    "development": ["last 1 chrome version", "last 1 firefox version", "last 1 safari version"]
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
   }
 }
