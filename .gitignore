@@ -18,6 +18,7 @@ env/
 # Node / React
 node_modules/
 frontend/build/
+frontend/src/landing/generated.css
 npm-debug.log*
 
 # OS

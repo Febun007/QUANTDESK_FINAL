@@ -8,7 +8,7 @@ services:
       pip install --index-url https://download.pytorch.org/whl/cpu torch &&
       pip install -r ml-backend/requirements.txt &&
       pip install gunicorn &&
-      cd frontend && npm install && npm run build && cd ..
+      cd frontend && npm ci && npm run build && cd ..
     startCommand: >
       gunicorn
       --pythonpath backend:ml-backend
@@ -17,7 +17,7 @@ services:
       --timeout 300
       wsgi:app
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: ANTHROPIC_API_KEY
         sync: false
@@ -30,8 +30,6 @@ services:
       - key: ADMIN_PASSWORD
         sync: false
       - key: ALLOWED_ORIGINS
-        sync: false
-      - key: RENDER_EXTERNAL_URL
         sync: false
       - key: MONGO_URI
         sync: false

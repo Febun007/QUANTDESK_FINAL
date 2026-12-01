@@ -427,7 +427,22 @@ def get_crypto_news():
 
 @news_bp.route("/news/cache/clear", methods=["POST"])
 def clear_news_cache():
-    """POST /api/news/cache/clear — clear all news caches."""
+    """POST /api/news/cache/clear — clear all news caches. Requires auth."""
+    # ── Auth check (inline to avoid circular import) ─────────────
+    import jwt as _jwt
+    import os as _os
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        return jsonify({"error": "Authorization required"}), 401
+    try:
+        _jwt.decode(
+            auth_header[len("Bearer "):],
+            _os.getenv("JWT_SECRET"),
+            algorithms=["HS256"],
+        )
+    except _jwt.InvalidTokenError:
+        return jsonify({"error": "Invalid or expired token"}), 401
+
     with _lock:
         count = len(_cache)
         _cache.clear()
